@@ -20,10 +20,20 @@ case $key in pid-*) pid=${key#pid-} ;; *) fail "can't find the Claude Code proce
 read -r tty stat <<<"$(ps -o tty=,stat= -p "$pid")"
 [ "/dev/$tty" = "${info#* }" ] && [[ $stat == *+* ]] || fail "this session isn't the one shown in pane $TMUX_PANE"
 
-# Detached, so it outlives this command. Claude Code queues a /clear typed mid-turn and runs it
+# Detached into its own session, so it outlives this command. macOS has no setsid command, so
+# fall back to perl's (perl ships with macOS).
+detach() {
+  if command -v setsid >/dev/null 2>&1; then
+    setsid "$@"
+  else
+    perl -MPOSIX -e 'POSIX::setsid() or die "setsid: $!"; exec @ARGV or die "exec: $!"' "$@"
+  fi
+}
+
+# Claude Code queues a /clear typed mid-turn and runs it
 # when the turn ends. on-clear.sh deletes the pending file, which is the cue to send "go"; if
 # that never happens (turn interrupted, say), nothing more is typed.
-setsid bash -c '
+detach bash -c '
   pane=$1 pending=$2
   type_line() {
     # in copy mode the keys would drive tmux, not Claude: wait for the user to leave it
@@ -41,5 +51,10 @@ setsid bash -c '
     sleep 0.5
   done
 ' tmux-clear "$TMUX_PANE" "$pending" </dev/null >/dev/null 2>&1 &
+typer=$!
+
+# Don't claim it worked unless the background typer is actually running.
+sleep 0.3
+kill -0 "$typer" 2>/dev/null || fail "couldn't start the background job that types /clear"
 
 echo "clear-me-now: /clear is on its way to pane $TMUX_PANE; it runs when this turn ends."
