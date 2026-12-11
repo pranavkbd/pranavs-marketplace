@@ -102,8 +102,9 @@ if [ -n "$tp" ] && [ -f "$tp" ]; then
           tt=tf+tn+to; if(tt<1) tt=1
           lab=(r==ROWS-1)?sprintf("\033[38;5;167m■%s output     %6.1f%% · $%.2f",R,100*to/tt,So): \
               (r==ROWS-2)?sprintf("\033[38;5;179m■%s new input  %6.1f%% · $%.2f",R,100*tn/tt,Sn): \
-              (r==ROWS-3)?sprintf("\033[38;5;73m■%s re-read    %6.1f%% · $%.2f  %s(%s per call now)%s",R,100*tf/tt,Sf,DIM,pc(Fl),R): \
+              (r==ROWS-3)?sprintf("\033[38;5;73m■%s re-read    %6.1f%% · $%.2f",R,100*tf/tt,Sf): \
               (r==ROWS-4 && r>0)?sprintf("\033[1;38;5;235;48;5;250m  total      %7s · $%.2f \033[0m",k(tf+tn+to),Sf+Sn+So): \
+              (r==0 && ROWS>=5)?sprintf("%sre-read now %s per call%s",DIM,pc(Fl),R): \
               ""
           print line pad B B lab }
         # x-axis: under the first column of a message, how many tokens the session had used before

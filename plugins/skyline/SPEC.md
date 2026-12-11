@@ -12,10 +12,10 @@ and the bottom of each bar are teal.
 ```
   10¢                                                                        ■ output         0.4% · $0.71
                                                                              ■ new input      1.5% · $1.12
-                ▐████████                                     ▐███████████   ■ re-read       98.1% · $1.82  (3.4¢ per call now)
+                ▐████████                                     ▐███████████   ■ re-read       98.1% · $1.82
    5¢         ▐ ▐████████        ▐█████    ▐████▐█████████████▐███████████▐    total         9.3M · $3.65
       ▐███████▐▐▐████████▐████▐██▐█████▐███▐████▐█████████████▐███████████▐
-      ▐███████▐▐▐████████▐████▐██▐█████▐███▐████▐█████████████▐███████████▐
+      ▐███████▐▐▐████████▐████▐██▐█████▐███▐████▐█████████████▐███████████▐  re-read now 3.4¢ per call
       ┬───────┬──────────┬─────────────┬────────┬─────────────┬────────────  last 12 of 14 messages · 77 calls
       2.1M    2.6M       4.0M          5.3M     6.2M          7.9M
 ```
@@ -144,8 +144,9 @@ Labels follow the bars directly, so they move right as the chart grows. From the
 |---|---|
 | `ROWS − 1` | `■ output`, its share of all session tokens (`%6.1f%%`) and its cost |
 | `ROWS − 2` | `■ new input`, the same |
-| `ROWS − 3` | `■ re-read`, the same, then the last call's re-read dimmed: `(3.4¢ per call now)`, what re-reading the current context costs once |
+| `ROWS − 3` | `■ re-read`, the same |
 | `ROWS − 4` | `total`, all tokens and cost, bold on a light grey band (colour 250) that starts under the `■` column (only when `ROWS ≥ 5`) |
+| `0` | dimmed `re-read now 3.4¢ per call`: what the last call's re-read cost, so what re-reading the current context costs once (only when `ROWS ≥ 5`) |
 | baseline | the message count in bold violet (`38;5;141`, a color no bar layer uses), then the call count |
 
 Token counts are right-aligned in 7 characters so the `·` and costs line up. Session totals cover

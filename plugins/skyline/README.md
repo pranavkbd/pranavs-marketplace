@@ -9,10 +9,10 @@ your status line (model, branch, context, limits …)
 
   10¢                                                                        ■ output         0.4% · $0.71
                                                                              ■ new input      1.5% · $1.12
-                ▐████████                                     ▐███████████   ■ re-read       98.1% · $1.82  (3.4¢ per call now)
+                ▐████████                                     ▐███████████   ■ re-read       98.1% · $1.82
    5¢         ▐ ▐████████        ▐█████    ▐████▐█████████████▐███████████▐    total         9.3M · $3.65
       ▐███████▐▐▐████████▐████▐██▐█████▐███▐████▐█████████████▐███████████▐
-      ▐███████▐▐▐████████▐████▐██▐█████▐███▐████▐█████████████▐███████████▐
+      ▐███████▐▐▐████████▐████▐██▐█████▐███▐████▐█████████████▐███████████▐  re-read now 3.4¢ per call
       ┬───────┬──────────┬─────────────┬────────┬─────────────┬────────────  last 12 of 14 messages · 77 calls
       2.1M    2.6M       4.0M          5.3M     6.2M          7.9M
 ```
@@ -22,7 +22,7 @@ your status line (model, branch, context, limits …)
   as re-read (teal), new input (amber) and output (red).
 - **Legend:** each layer's share of the session's tokens and its cost, then the total tokens and cost.
 - **X-axis:** the running total of tokens used in the session, marked with a notch under the message it starts at.
-- **Per call now:** what the last call's re-read cost, so what each call costs just to re-read your context right now.
+- **Re-read now:** on the row above the message count, what the last call's re-read cost, so what each call costs just to re-read your context right now.
 
 Every call re-reads the whole conversation, so a long session gets more expensive per message as
 it grows. Costs are API list prices, not what a Pro or Max plan counts against its limits: that
