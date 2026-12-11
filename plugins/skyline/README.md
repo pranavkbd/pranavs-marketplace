@@ -1,27 +1,32 @@
 # skyline
 
-A token usage chart that goes **below your existing status line**. It does not replace it: your
-model, branch, context and rate limits stay on top, and skyline adds a stacked bar chart of tokens
-per call for every message below them, one "building" per message.
+A cost chart for each message, and it goes **below your existing status line**. It does not
+replace it: your model, branch, context and rate limits stay on top, and skyline adds a stacked bar
+chart of what each message cost, one "building" per message.
 
 ```
 your status line (model, branch, context, limits …)
 
-  50k                                                      ■ output
-                                                           ■ new input
-                                                           ■ re-read ÷20  (335.0k per call now)
-  25k
-      ▐█████▐███▐███▐▐▐▐█▐▐███▐██▐████▐███▐██▐██▐█▐▐█▐█▐█  154 calls · 59 messages
-      ▐█████▐███▐███▐▐▐▐█▐▐███▐██▐████▐███▐██▐██▐█▐▐█▐█▐█  session 308.0k new · 172.1k out · 34.3M re-read total (all calls)
-      ──────────────────────────────────────────────────────
+  10¢                                                                        ■ output         0.4% · $0.71
+                                                                             ■ new input      1.5% · $1.12
+                ▐████████                                     ▐███████████   ■ re-read       98.1% · $1.82  (3.4¢ per call now)
+   5¢         ▐ ▐████████        ▐█████    ▐████▐█████████████▐███████████▐    total         9.3M · $3.65
+      ▐███████▐▐▐████████▐████▐██▐█████▐███▐████▐█████████████▐███████████▐
+      ▐███████▐▐▐████████▐████▐██▐█████▐███▐████▐█████████████▐███████████▐
+      ┬───────┬──────────┬─────────────┬────────┬─────────────┬────────────  last 12 of 14 messages · 77 calls
+      2.1M    2.6M       4.0M          5.3M     6.2M          7.9M
 ```
 
 - **Chart:** one bar per message you sent. Width is the number of model calls it took (one column
-  per call); height is average tokens per call, stacked as re-read (teal, divided by 20), new input
-  (amber) and output (red).
+  per call). Height is the average cost per call at API prices for the model that ran it, stacked
+  as re-read (teal), new input (amber) and output (red).
+- **Legend:** each layer's share of the session's tokens and its cost, then the total tokens and cost.
+- **X-axis:** the running total of tokens used in the session, marked with a notch under the message it starts at.
+- **Per call now:** what the last call's re-read cost, so what each call costs just to re-read your context right now.
 
-Every call re-reads the whole conversation, so total re-read ≈ calls × document size. In a long
-session that is most of your tokens, and the call count is the multiplier.
+Every call re-reads the whole conversation, so a long session gets more expensive per message as
+it grows. Costs are API list prices, not what a Pro or Max plan counts against its limits: that
+formula is not published.
 
 Needs `jq`. Subagent usage is not counted.
 

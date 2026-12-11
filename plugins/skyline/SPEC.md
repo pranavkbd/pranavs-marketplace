@@ -10,20 +10,24 @@ On screen, `■ output` and the top of each bar are red, `■ new input` is ambe
 and the bottom of each bar are teal.
 
 ```
-  50k                                                      ■ output
-                                                           ■ new input
-                                                           ■ re-read ÷20  (335.0k per call now)
-  25k
-      ▐█████▐███▐███▐▐▐▐█▐▐███▐██▐████▐███▐██▐██▐█▐▐█▐█▐█  154 calls · 59 messages
-      ▐█████▐███▐███▐▐▐▐█▐▐███▐██▐████▐███▐██▐██▐█▐▐█▐█▐█  session 308.0k new · 172.1k out · 34.3M re-read total (all calls)
-      ──────────────────────────────────────────────────────
+  10¢                                                                        ■ output         0.4% · $0.71
+                                                                             ■ new input      1.5% · $1.12
+                ▐████████                                     ▐███████████   ■ re-read       98.1% · $1.82  (3.4¢ per call now)
+   5¢         ▐ ▐████████        ▐█████    ▐████▐█████████████▐███████████▐    total         9.3M · $3.65
+      ▐███████▐▐▐████████▐████▐██▐█████▐███▐████▐█████████████▐███████████▐
+      ▐███████▐▐▐████████▐████▐██▐█████▐███▐████▐█████████████▐███████████▐
+      ┬───────┬──────────┬─────────────┬────────┬─────────────┬────────────  last 12 of 14 messages · 77 calls
+      2.1M    2.6M       4.0M          5.3M     6.2M          7.9M
 ```
 
 - **The chart:** one bar per message the user sent. A bar's **width** is the number of model calls
-  that message took (one column per call). Its **height** is the average tokens per call, stacked
-  bottom to top as re-read (divided by 20), new input, then output. Each bar starts with a thin gap.
-- **The labels** to the right of the chart: a legend in stacking order (top to bottom), the
-  message and call counts in bold, and session totals.
+  that message took (one column per call). Its **height** is the average API cost per call, priced
+  at each call's own model, stacked bottom to top as re-read, new input, then output. Each bar
+  starts with a thin gap.
+- **The legend** to the right of the chart: each layer's share of the session's tokens and its cost, then the total,
+  and the call and message counts on the baseline row.
+- **The x-axis** under the chart: the running total of tokens used in the session, each label under a notch that
+  marks the message it belongs to.
 
 ## Concepts
 
@@ -33,15 +37,15 @@ and the bottom of each bar are teal.
 | **Re-read** | Tokens the call read from the prompt cache. Every call re-sends the whole conversation (the "document"), so this is roughly the document size. | `usage.cache_read_input_tokens` |
 | **New input** | Tokens the call read for the first time (uncached, plus tokens written to the cache). | `usage.input_tokens + usage.cache_creation_input_tokens` |
 | **Output** | Tokens the model wrote, thinking included. | `usage.output_tokens` |
+| **Cost** | What the call would cost at API list prices for its model (see [Pricing](#pricing)). Not what a subscription plan counts against its limits: that formula is not published. | `message.model` and the usage fields above |
 
 Each call re-reads the whole document, so **total re-read ≈ calls × average document size**. In a
-long session, re-reads are most of the tokens. The number of calls is the multiplier, which is why
-the call count leads the label in bold violet.
+long session, re-reads are most of the tokens. The number of calls is the multiplier.
 
 ## Inputs
 
 1. **Status line JSON on stdin.** Only `.transcript_path` is used: the path to the session
-   transcript (JSONL).
+   transcript (JSONL). Plan usage (`rate_limits`) is deliberately not shown.
 2. **`COLUMNS` environment variable.** Claude Code sets it to the terminal width. `/dev/tty` is
    **not** available to the status line command, so `stty size` fails.
 
@@ -49,7 +53,10 @@ the call count leads the label in bold violet.
 
 The transcript is JSONL, one entry per line.
 
-1. **Calls are `type == "assistant"` entries with `message.usage`.**
+1. **Calls are `type == "assistant"` entries with `message.usage`.** `message.model` gives the
+   prices. `usage.cache_creation.ephemeral_5m_input_tokens` and `ephemeral_1h_input_tokens` split
+   cache writes by lifetime; when `cache_creation` is missing, all of `cache_creation_input_tokens`
+   is priced as a 5-minute write.
 2. **Deduplicate by `message.id`.** One API response is written as several lines, one per content
    block (thinking, text, tool_use), and each line repeats the same `usage`.
 3. **Skip `isSidechain == true`.** Those are subagent entries. Subagent usage is not counted (a
@@ -69,9 +76,35 @@ The transcript is JSONL, one entry per line.
 
 ### Data per bar
 
-Calls are grouped by user message. For each message: calls = count, and f, n, o = the average per
-call of re-read, new input and output. Re-reads are drawn at `f / 20` so new input and output stay
-visible even when the document is 300k tokens.
+Calls are grouped by user message. For each message: calls = count, and f, n, o = the average cost
+per call of re-read, new input and output, in dollars. Nothing is scaled: a layer is as tall as
+what it cost.
+
+### Pricing
+
+Per million tokens, `[input, output, cache read]`, matched on the model id:
+
+| Model | Input | Output | Cache read |
+|---|---|---|---|
+| Fable 5.2, Mythos 5.2 | $8 | $40 | $0.20 |
+| Fable 5.1, Mythos 5.1 | $10 | $50 | $0.25 |
+| Fable 5, Mythos 5 | $10 | $50 | $1.00 |
+| Opus 5.5 | $4 | $20 | $0.20 |
+| Opus 5, Opus 4.5 to 4.8 | $5 | $25 | $0.50 |
+| Sonnet 5.5 | $2 | $10 | $0.10 |
+| Sonnet 5 | $2 | $10 | $0.20 |
+| Sonnet 4.x | $3 | $15 | $0.30 |
+| Haiku 5.5 | $0.10 | $0.50 | $0.01 |
+| Haiku 4.5 | $1 | $5 | $0.10 |
+| anything else | priced as Opus 5.5 | | |
+
+- Cache writes cost 1.25× input for the 5-minute cache and 2× for the 1-hour cache. Claude Code
+  uses the 1-hour cache, so new input is usually priced at 2×.
+- Prices are from the Claude API reference dated 2026-11-03. Update the `price` table in
+  `skyline.sh` when they change.
+- Not modeled: Haiku 5.5's higher rate for prompts over 100k tokens, fast mode, and calls that are
+  not in the transcript (such as the session title), so the total runs a little under Claude
+  Code's own `cost.total_cost_usd`.
 
 ### Width and growth
 
@@ -79,22 +112,24 @@ visible even when the document is 300k tokens.
 - **The chart grows to the right** up to `W = STATUSLINE_CHART_WIDTH`, default `COLUMNS − 80`,
   minimum 20.
 - **When the calls no longer fit in W, the oldest whole messages scroll off the left.** A message
-  is never cut in half. The count label then says `154 calls · last 49 of 59 messages`.
+  is never cut in half. The count label then says `last 49 of 59 messages · 154 calls`.
 
 ### Height and scale
 
 - **Rows:** `STATUSLINE_CHART_ROWS`, default 6.
-- **Top of chart (M):** the first of 10k, 20k, 50k, 100k, 200k, 500k, 1M, 2M, … that is **at least
-  twice the tallest bar** in view.
-- **Y-axis labels:** `ak(M)` on the top row and `ak(M/2)` on row `ROWS/2 − 1` (0 = bottom),
-  right-aligned in 5 characters, formatted as `50k`, `25k`, `2.5k`, `1M`.
+- **Top of chart (M):** the first of 1¢, 2¢, 5¢, 10¢, 20¢, 50¢, $1, $2, … that is **at least as
+  tall as the tallest bar** in view. The tallest bar nearly fills the chart, which leaves the small
+  layers enough cells to show. A pricier message bumps the scale up a step.
+- **Y-axis labels:** M on the top row and M/2 on row `ROWS/2 − 1` (0 = bottom), right-aligned in 5
+  characters, formatted as `5¢`, `2.5¢`, `50¢`, `$1`. Costs are handled in tenths of a cent so the
+  scale steps stay whole numbers.
 
 ### Drawing each cell
 
 - **Every cell is one solid color, filled or empty.** No partial-height blocks, no backgrounds.
 - Layer tops per column, rounded to the nearest row: `c1 = round(f/M × ROWS)`,
   `c2 = round((f+n)/M × ROWS)`, `c3 = round((f+n+o)/M × ROWS)`. `c3 ≥ 1` if the column has any
-  tokens, and `c1 ≤ c2 ≤ c3`.
+  cost, and `c1 ≤ c2 ≤ c3`.
 - Row r is re-read if `r < c1`, new input if `r < c2`, output if `r < c3`, otherwise empty.
 - **Glyph:** `█`, except the first column of each message uses `▐`, which leaves a thin gap so
   adjacent messages read as separate bars. A column taller than the chart gets `▲` in its top cell.
@@ -103,10 +138,29 @@ visible even when the document is 300k tokens.
 
 ### Labels
 
-Labels follow the bars directly, so they move right as the chart grows. From the top: `■ output`,
-`■ new input`, `■ re-read ÷20  (335.0k per call now)` (the last call's raw re-read, dimmed), then
-on row 1 the call count in bold violet (`38;5;141`, a color no bar layer uses) followed by the message count, and on row 0 the dimmed session totals. A dimmed `─`
-baseline as long as the bars sits underneath.
+Labels follow the bars directly, so they move right as the chart grows. From the top:
+
+| Row | Label |
+|---|---|
+| `ROWS − 1` | `■ output`, its share of all session tokens (`%6.1f%%`) and its cost |
+| `ROWS − 2` | `■ new input`, the same |
+| `ROWS − 3` | `■ re-read`, the same, then the last call's re-read dimmed: `(3.4¢ per call now)`, what re-reading the current context costs once |
+| `ROWS − 4` | `total`, all tokens and cost, bold on a light grey band (colour 250) that starts under the `■` column (only when `ROWS ≥ 5`) |
+| baseline | the message count in bold violet (`38;5;141`, a color no bar layer uses), then the call count |
+
+Token counts are right-aligned in 7 characters so the `·` and costs line up. Session totals cover
+all calls in the transcript, including those that scrolled off or came before a compaction.
+A dimmed `─` baseline as long as the bars sits under the chart.
+
+### X-axis
+
+Under the baseline, labels show how many tokens the session had used before a message (re-read, new input and
+output together): all calls, including
+those that scrolled off or came before a compaction. Each label starts under the first column of
+its message, and a `┬` in the baseline above it marks that column. Labels go left to right. One is
+skipped unless it starts at least `GAP` (4) columns after the previous label ends, or if it would
+run past the bars. Format: `0`, `842.0k`, `12.3M`. The `┬` is centered in its column while each bar
+starts with a half-width gap, so the notch sits slightly left of where the bar's color begins.
 
 ## Pitfalls
 
@@ -116,16 +170,22 @@ Each of these broke the display at least once.
    jumbles the chart. Empty cells, axis padding and the gap before the labels use the Braille
    blank `⠀` (U+2800), which looks empty and is not trimmed.
 2. **Background colors are not drawn.** One color per cell.
-3. **Partial blocks** (`▁▃▅`) show up as floating slivers. Whole cells only.
+3. **Partial blocks** (`▁▃▅`) show up as floating slivers, and only the top of a bar could use
+   them: a partial block between two layers needs a background color. Tried again for exact bar
+   heights, and it looked off. Whole cells only.
 4. **Thin dark lines between rows** come from the terminal's line spacing. Set line height to 1.0.
 5. **No `/dev/tty`.** Use `COLUMNS` for width.
-6. **Box-drawing characters can't line up with half-cell gaps**, so there is no per-message tick
-   line, only the plain baseline.
+6. **Box-drawing characters can't line up with half-cell gaps.** A notch on every message looked
+   cluttered, so only the labeled messages get a `┬`.
 7. **The awk program sits inside single quotes in bash.** An apostrophe in an awk comment ends the
    program and blanks the chart.
 8. **`tail -r` exists only on macOS.** Lines are reversed with awk instead.
 9. **`LC_NUMERIC=C`** keeps `printf '%.0f'` working in locales with a comma decimal separator.
-10. **Performance:** the transcript is read once with `jq -n 'reduce inputs …'`, which streams
+10. **BSD awk pads `printf` widths by bytes.** The cent sign is two bytes, so the y-axis labels
+    are padded by hand.
+11. **Awk names are global.** A scalar with the same name as an array (`cf`) stops the whole
+    program.
+12. **Performance:** the transcript is read once with `jq -n 'reduce inputs …'`, which streams
     instead of slurping. About 0.3 s on a 0.5 MB transcript and 0.9 s on a 12 MB one.
 
 ## Acceptance checks
@@ -138,7 +198,11 @@ and check:
 - [ ] With leading whitespace stripped (`sed 's/^ *//'`), the rows still line up.
 - [ ] Every label row starts in the same column.
 - [ ] Duplicate transcript lines with the same `message.id` are counted once.
-- [ ] A fresh session (1–2 messages) draws a short chart with a 10k or 20k top.
+- [ ] A fresh session (1–2 messages) draws a short chart with a small top, such as 5¢ or 10¢.
+- [ ] A session with Opus and Sonnet calls prices each call at its own model.
 - [ ] More calls than `W` scrolls whole messages off and shows `last N of M messages`.
 - [ ] Right after the user sends a message (0 calls yet), nothing errors.
 - [ ] A transcript whose last entry is a compaction summary draws no chart until the next call.
+- [ ] The legend's layer costs add up to the total.
+- [ ] The x-axis labels increase left to right, each sits under a `┬`, none run past the bars, and
+      at least 4 columns separate them.
