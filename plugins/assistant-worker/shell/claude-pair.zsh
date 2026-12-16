@@ -15,3 +15,6 @@ worker() {
   fi
   claude --agent worker --name "$name" "$@"
 }
+
+# `t` (one tmux session per folder, starts the assistant in it) lives next to this file.
+source "${${(%):-%x}:A:h}/tmux.zsh"

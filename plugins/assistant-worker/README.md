@@ -19,6 +19,8 @@ Then add the launchers to `~/.zshrc` (path from `/plugin` → assistant-worker, 
 source /path/to/assistant-worker/shell/claude-pair.zsh
 ```
 
+That one file also defines `t` (below); nothing else to source. `t` needs tmux (`jq` is optional).
+
 ## Use
 
 In a repo, open two terminals:
@@ -32,6 +34,21 @@ worker C --model sonnet   # cheaper, for iteration rounds
 
 Sessions are named after the git checkout's top folder (`assistant-<dir>`, `worker-<dir>-c`),
 so each pair finds the other and pairs in other checkouts don't clash.
+
+## `t`: one tmux session per folder
+
+Type `t` in a folder to get its tmux session with the assistant running in it.
+
+- **Finds by folder:** attaches (or, inside tmux, switches) to an existing session whose folder is
+  exactly the current one, whatever it is called. With several, it prefers the one named after the
+  folder, else the most recently active.
+- **Otherwise creates** a session named after the folder (`.` and `:` become `-`; `-2`, `-3` if
+  another folder already uses that name) and types `assistant` into it.
+- **Subfolders are separate:** `t` in `repo/src` is its own session. If the assistant has exited,
+  type `assistant` yourself; `t` doesn't restart it.
+- **Sweeps** unattached sessions whose folder was deleted (old worktrees). Each kill shows in the
+  status line and goes to `~/.local/state/t-killed.log` with a `claude --resume` line per Claude
+  that was running; `tlog` prints it.
 
 ## In tmux
 
