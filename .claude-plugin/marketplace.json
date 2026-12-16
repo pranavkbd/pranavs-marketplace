@@ -20,7 +20,7 @@
     {
       "name": "skyline",
       "source": "./plugins/skyline",
-      "description": "Skyline: a token usage chart that goes below your existing status line, not in place of it. One bar per message, showing tokens per call."
+      "description": "Skyline: a cost chart that goes below your existing status line, not in place of it. One bar per message, showing API cost per call, with session totals and a running token count x-axis."
     },
     {
       "name": "conventional-commits",
