@@ -50,9 +50,9 @@ fi
 bar() {
   local f=$(( ($1 * 8 + 50) / 100 )) i out=""; [ "$f" -gt 8 ] && f=8; [ "$f" -lt 0 ] && f=0
   out=$(printf "\033[%sm" "$2")
-  for ((i = 0; i < f; i++)); do out="$out━"; done
+  for ((i = 0; i < f; i++)); do out="${out}━"; done
   out="$out$(printf '\033[2m')"
-  for ((i = f; i < 8; i++)); do out="$out─"; done
+  for ((i = f; i < 8; i++)); do out="${out}─"; done
   printf '%s\033[0m' "$out"
 }
 

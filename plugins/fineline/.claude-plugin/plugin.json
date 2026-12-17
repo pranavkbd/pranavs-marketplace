@@ -1,6 +1,6 @@
 {
   "name": "fineline",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Fineline status line: thin hairline bars, branch and model on top; context and 5-hour and 7-day limits below.",
   "author": {
     "name": "Pranav Bodawala"
