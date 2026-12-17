@@ -40,7 +40,7 @@ list="$(git -C "$root" rev-parse --absolute-git-dir)/quietlint/$session"
 # claim the list atomically, so edits made while we check are kept for the next turn
 claimed="$list.checking.$$"
 mv "$list" "$claimed" 2>/dev/null || exit 0
-mapfile -t files < <(sort -u "$claimed")
+files=(); while IFS= read -r line; do files+=("$line"); done < <(sort -u "$claimed")
 rm -f "$claimed"
 
 cd "$root" || exit 0
@@ -48,7 +48,7 @@ existing=()
 for f in "${files[@]}"; do [ -f "$f" ] && existing+=("$f"); done
 [ ${#existing[@]} -gt 0 ] || exit 0
 # drop git-ignored files (build output, dependencies)
-mapfile -t ignored < <(printf '%s\n' "${existing[@]}" | git check-ignore --stdin 2>/dev/null)
+ignored=(); while IFS= read -r line; do ignored+=("$line"); done < <(printf '%s\n' "${existing[@]}" | git check-ignore --stdin 2>/dev/null)
 files=()
 for f in "${existing[@]}"; do
   skip=; for i in "${ignored[@]}"; do [ "$f" = "$i" ] && skip=1 && break; done
@@ -58,8 +58,8 @@ done
 
 # keep lines naming one of the given paths, plus indented lines that follow them
 filter_output() {  # stdin: output; args: paths to look for
-  awk -v pats="$(printf '%s\n' "$@")" '
-    BEGIN { n = split(pats, p, "\n") }
+  pats="$(printf '%s\n' "$@")" awk '
+    BEGIN { n = split(ENVIRON["pats"], p, "\n") }
     function names(line,   i, s, at, before, after, rest) {
       for (i = 1; i <= n; i++) {
         if (p[i] == "") continue
@@ -88,7 +88,7 @@ while IFS= read -r check; do
   run=$(jq -r '.run // empty' <<<"$check")
   cwd=$(jq -r '.cwd // "." | sub("/+$"; "")' <<<"$check")
   filter=$(jq -r 'if has("filter") then .filter else "auto" end' <<<"$check")
-  mapfile -t globs < <(jq -r '.files // ["*"] | if type == "string" then [.] else . end | .[]' <<<"$check")
+  globs=(); while IFS= read -r line; do globs+=("$line"); done < <(jq -r '.files // ["*"] | if type == "string" then [.] else . end | .[]' <<<"$check")
   [ -n "$run" ] && [ -d "$cwd" ] || continue
 
   matched=() pats=()
